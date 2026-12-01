@@ -2,6 +2,9 @@ import type { NextConfig } from "next";
 import { IMAGE_HOSTS } from "./lib/sources";
 
 const nextConfig: NextConfig = {
+  // The Dockerfile sets BUILD_STANDALONE=1 to get a small self-contained
+  // server (.next/standalone/server.js). Local `npm start` keeps working as-is.
+  output: process.env.BUILD_STANDALONE === "1" ? "standalone" : undefined,
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,

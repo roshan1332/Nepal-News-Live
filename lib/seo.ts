@@ -3,7 +3,8 @@ import { editionPath, type Edition } from "./i18n";
 import { site } from "./site";
 
 /** Absolute site URL for canonical links, sitemap and structured data. */
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
+// `||`, not `??`: Docker passes an unset build arg through as "".
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "");
 
 /** hreflang alternates shared by every edition page. */
 export const LANGUAGE_ALTERNATES = { en: "/en", ne: "/ne", "x-default": "/" };

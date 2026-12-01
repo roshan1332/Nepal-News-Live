@@ -23,6 +23,14 @@ npm run dev        # http://localhost:3000
 
 For production: `npm run build && npm start`. Set `NEXT_PUBLIC_SITE_URL` to your real address (see `.env.example`) so canonical links, the sitemap and share previews use it.
 
+## Deploying
+
+- **Docker (Render, Railway, Fly.io, any server):** the included `Dockerfile` builds Next.js's standalone server on Node 26 and runs it as a non-root user on `$PORT`. On Render, pick the Docker runtime and add `NEXT_PUBLIC_SITE_URL` (for example `https://your-app.onrender.com`) under Environment. Render passes it into the build. The build needs internet access, because it downloads fonts and prerenders the front pages from the RSS feeds.
+- **Node without Docker:** build command `npm ci && npm run build`, start command `npm start`.
+- **Vercel:** import the repository; only `NEXT_PUBLIC_SITE_URL` needs setting.
+
+Photos are resized to WebP on all of these, since they run Linux.
+
 ## Pages
 
 | Path | What it is |
