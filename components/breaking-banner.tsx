@@ -22,7 +22,7 @@ export function BreakingBanner({ breaking, latest, locale }: { breaking: Story[]
   return (
     <div
       className={`ticker relative flex h-10 items-stretch border-b text-[0.875rem] ${
-        isBreaking ? "border-transparent bg-accent text-accent-ink" : "border-line bg-surface text-ink-soft"
+        isBreaking ? "border-transparent bg-breaking text-breaking-ink" : "border-line bg-surface text-ink-soft"
       }`}
     >
       <p

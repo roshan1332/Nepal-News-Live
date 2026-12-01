@@ -30,8 +30,9 @@ const FRESH = { stale: 300, revalidate: 900, expire: 86_400 };
 const DAILY = { stale: 300, revalidate: 1800, expire: 86_400 };
 
 async function getJson(url: string): Promise<unknown> {
-  // NRB's server closes connections that arrive in quick succession; waiting
-  // a second or two before trying again gets through.
+  // NRB's server closes connections that arrive in quick succession (the
+  // build asks from many workers at once); waiting a randomised second or
+  // few before trying again spreads the requests out.
   for (let attempt = 0; ; attempt++) {
     try {
       const res = await fetch(url, {
@@ -41,8 +42,8 @@ async function getJson(url: string): Promise<unknown> {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return await res.json();
     } catch (err) {
-      if (attempt >= 2) throw err;
-      await new Promise((resolve) => setTimeout(resolve, 1_000 * (attempt + 1)));
+      if (attempt >= 3) throw err;
+      await new Promise((resolve) => setTimeout(resolve, 1_000 * (attempt + 1) * (1 + Math.random())));
     }
   }
 }

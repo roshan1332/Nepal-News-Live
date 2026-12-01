@@ -26,7 +26,7 @@ export default function PrivacyPage() {
       <p>Your browser&apos;s local storage keeps:</p>
       <ul>
         <li>the stories you bookmark, so the Saved page works offline;</li>
-        <li>your choice of light or dark theme;</li>
+        <li>your choice of light or dark theme, and whether you turned festive decorations off;</li>
         <li>when you last closed the &ldquo;Add to home screen&rdquo; prompt, so it doesn&apos;t keep asking.</li>
       </ul>
       <p>

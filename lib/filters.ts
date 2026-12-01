@@ -60,7 +60,11 @@ export function useFilters(): Filters {
 
 export function setFilters(next: Partial<Filters>) {
   const merged = { ...parseFilters(window.location.search), ...next };
-  window.history.replaceState(window.history.state, "", `${window.location.pathname}${filtersToQuery(merged)}`);
+  let query = filtersToQuery(merged);
+  // Keep a seasonal-theme preview (?theme=tihar) while filtering.
+  const theme = new URLSearchParams(window.location.search).get("theme");
+  if (theme) query += `${query ? "&" : "?"}theme=${encodeURIComponent(theme)}`;
+  window.history.replaceState(window.history.state, "", `${window.location.pathname}${query}`);
   window.dispatchEvent(new Event(EVENT));
 }
 

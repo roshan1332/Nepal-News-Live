@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "check:themes": "node scripts/check-theme-contrast.mjs",
     "globe:points": "node scripts/generate-globe-points.mjs"
   },
   "dependencies": {

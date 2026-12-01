@@ -61,6 +61,29 @@ A slim strip above the header on every page, scrolling sideways on phones:
 
 `lib/market.ts` fetches each source on the server in a `'use cache'` function (every 15 minutes for NEPSE and weather, 30 for the daily rates), keeps the last good value, and leaves an item out when its source is down. NRB closes connections that arrive back to back, so requests retry after a pause.
 
+## Seasonal themes
+
+`lib/seasons.ts` is the one config file: each theme's dates, accent colours (light and dark), decoration colours, header garland and animation. The site uses the first theme whose dates include today in Kathmandu.
+
+| Theme | When | Garland | Animation |
+| --- | --- | --- | --- |
+| Christmas and winter | 1 Dec – 5 Jan | String of lights | Soft snow |
+| Maghe Sankranti | Around 1 Magh (mid-January), calculated | Warm gold band | A light sweeping across |
+| Holi | The week up to Fagu Purnima (yearly list) | Colour-powder dots | Powder bursts |
+| Nepali New Year | Around 1 Baisakh (mid-April), calculated | Crimson and gold bunting | Sparkles |
+| Monsoon | 1 Jun – 31 Aug | Blue-green waves | Light rain streaks |
+| Dashain | Ghatasthapana to Kojagrat Purnima (yearly list) | Kite string | Kites |
+| Tihar | Kag Tihar to Bhai Tika (yearly list) | Marigold garland | Diyas flickering (dark mode turns warm brown) |
+
+- **Update once a year.** Holi, Dashain and Tihar follow the lunar calendar, so their dates are a per-year list in `lib/seasons.ts`. Add next year's dates each January–February, when Nepal's official calendar comes out. The 2027 dates there are provisional. If a list runs out, the server logs `[seasons] … has no upcoming dates`.
+- **Preview** any theme with `?theme=<id>`: `/?theme=christmas`, `/?theme=tihar`, `/?theme=dashain`, `/?theme=holi`, `/?theme=new-year`, `/?theme=maghe-sankranti`, `/?theme=monsoon`. Use `?theme=none` for the plain site. Previews ignore the festive toggle and the breaking-news switch.
+- **Header and hero only.** A garland along the header's bottom edge, one small animation behind the header's content, the accent colour, and a faint glow at the top of the front page's lead. Story cards, story text and the red Breaking banner never change.
+- **Readers stay in control.** The sparkle button in the header turns decorations off (and back on). The choice is remembered on the device.
+- **Serious news comes first.** While a major breaking story is on the front page, decorations switch off by themselves. That means grave news (deaths, a disaster) from the last six hours that at least four newsrooms are covering (`majorBreaking` in `lib/front.ts`).
+- **Gentle motion.** Animations use only transform and opacity, run a few cycles (about 5–20 seconds) and stop. With "reduce motion" switched on, moving particles are hidden and kites and diyas hold still.
+- **Contrast.** `npm run check:themes` checks every theme in light and dark mode against WCAG minimums: 3:1 for the accent on every background, 4.5:1 for text on the accent, for body text on Tihar's warmer dark paper, and for muted text over the hero glow.
+- **No flash, still static.** A tiny script in `<head>` picks the theme before the first paint from the reader's own date, so cached pages switch on the right day and every page stays static.
+
 ## The front page
 
 1. **Breaking banner:** a red crawl of stories the publishers themselves tagged as lead stories (मुख्य समाचार, मेन स्टोरी, Cover) in the last two hours. When there are none, it becomes a quiet "Latest" crawl.
@@ -154,6 +177,8 @@ lib/
   feeds.ts                fetching, caching, failure handling, KP enrichment
   rss.ts                  parsing, cleanup, snippets, sections, topic tags
   cluster.ts              grouping reports of the same event
+  seasons.ts              seasonal themes: dates, colours, decorations (update lunar dates yearly)
+  season-calendar.ts      turns those rules into date ranges
   market.ts               NEPSE, gold, exchange rates, weather
   bikram-sambat.ts        BS dates
   front.ts, trending.ts   top story, breaking, trending selection
@@ -165,6 +190,7 @@ components/
   front-page.tsx          page assembly
   breaking-banner, top-story, latest-column, trending, news-explorer, story-card, coverage-list
   market-bar, market-strip  the bar at the top
+  season-head, season-decor seasonal theme script/colours and header decorations
   header-controls.tsx     edition switch, search, saved, desk menu
   install-prompt, back-to-top, service-worker
 public/sw.js              service worker
@@ -178,6 +204,7 @@ public/sw.js              service worker
 | `npm run build` | Production build |
 | `npm start` | Serve the production build |
 | `npm run lint` | ESLint |
+| `npm run check:themes` | Contrast check for every seasonal theme |
 | `npm run globe:points` | Rebuild the globe's land dots |
 
 Headlines and summaries belong to their publishers and are shown with links back to the source.

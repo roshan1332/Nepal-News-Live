@@ -53,7 +53,8 @@ export async function FrontPage({ edition }: { edition: Edition }) {
       <BreakingBanner breaking={breaking} latest={stories} locale={locale} />
       <FeedNotice failed={failed} locale={locale} />
 
-      <section aria-label={t.topStory} className="wrap grid grid-cols-1 gap-x-12 gap-y-12 pt-5 pb-14 sm:pt-8 lg:grid-cols-12 lg:pt-10 lg:pb-16">
+      {/* season-hero: a faint seasonal glow behind the top of this section (globals.css). */}
+      <section aria-label={t.topStory} className="season-hero wrap grid grid-cols-1 gap-x-12 gap-y-12 pt-5 pb-14 sm:pt-8 lg:grid-cols-12 lg:pt-10 lg:pb-16">
         <div className="min-w-0 lg:col-span-8">
           {lead ? (
             <TopStory story={lead} locale={locale} edition={edition} />

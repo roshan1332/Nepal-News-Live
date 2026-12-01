@@ -7,8 +7,9 @@ import { useSaved } from "@/lib/bookmarks";
 import { filtersToQuery, scrollToStories, useFilters } from "@/lib/filters";
 import { anchor, EDITIONS, editionPath, localDigits } from "@/lib/i18n";
 import { useLocale } from "@/lib/use-locale";
+import { toggleFestive, useSeason } from "@/lib/season-state";
 import { FilterLink } from "./filter-link";
-import { Bookmark } from "./icons";
+import { Bookmark, Sparkles } from "./icons";
 
 const deskLink =
   "block rounded-full px-3 py-1.5 font-serif text-[0.95rem] text-muted transition-colors hover:bg-surface hover:text-ink";
@@ -90,6 +91,28 @@ export function SearchButton() {
         <circle cx="11" cy="11" r="6.5" />
         <path d="m20 20-4.2-4.2" />
       </svg>
+    </button>
+  );
+}
+
+/**
+ * Festive decorations on/off. Shown only while a seasonal theme is on offer
+ * (CSS keys off html[data-season-today], so it's right before React loads).
+ */
+export function FestiveToggle() {
+  const { active, today } = useSeason();
+  const { locale, t } = useLocale();
+  const name = today ? (locale === "ne" ? today.nameNe : today.name) : "";
+  return (
+    <button
+      type="button"
+      onClick={toggleFestive}
+      aria-pressed={active !== null}
+      aria-label={t.festive}
+      title={active ? t.festiveOff(name) : t.festiveOn(name)}
+      className={`festive-toggle ${iconButton}`}
+    >
+      <Sparkles className="size-[1.1rem]" />
     </button>
   );
 }

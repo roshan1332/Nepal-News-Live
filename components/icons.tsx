@@ -44,6 +44,16 @@ export function Bookmark(props: IconProps) {
   );
 }
 
+/** Two four-point stars. Outlined; CSS fills it while decorations are on. */
+export function Sparkles(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M10 3.5 11.7 8.3 16.5 10l-4.8 1.7L10 16.5l-1.7-4.8L3.5 10l4.8-1.7Z" />
+      <path d="m18 14.5.75 2.25L21 17.5l-2.25.75L18 20.5l-.75-2.25L15 17.5l2.25-.75Z" />
+    </svg>
+  );
+}
+
 export function Sun(props: IconProps) {
   return (
     <svg {...base} {...props}>

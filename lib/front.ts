@@ -1,4 +1,5 @@
 import { sourceCount } from "./cluster";
+import { terms } from "./text";
 import type { Story } from "./types";
 
 const HOUR = 3_600_000;
@@ -40,6 +41,42 @@ export function pickFront(stories: Story[], now: number) {
     }
   }
   return { lead, secondary };
+}
+
+// Words that mark grave news: deaths, disasters, violence. Compared as whole
+// (stemmed) words, so "मृत्यु" also matches "मृत्युको".
+const GRAVE = [
+  "earthquake", "quake", "killed", "dead", "death toll", "died", "dies", "passes away", "passed away", "plane crash",
+  "flood", "floods", "landslide", "landslides", "avalanche", "blast", "explosion", "shooting", "massacre",
+  "disaster", "tragedy", "mourning", "state funeral",
+  "भूकम्प", "मृत्यु", "निधन", "मारिए", "मारियो", "ज्यान", "विमान दुर्घटना", "बाढी", "पहिरो", "हिमपहिरो",
+  "विस्फोट", "गोली", "शोक", "विपद्", "दुर्घटना",
+].map((w) => ` ${terms(w).join(" ")} `);
+// Left out on purpose: "attack", "हमला", "आक्रमण" (usually political in Nepali
+// headlines: "Oli attacks the government").
+
+const isGrave = (title: string) => {
+  const words = ` ${terms(title).join(" ")} `;
+  return GRAVE.some((w) => words.includes(w));
+};
+
+/**
+ * A major breaking story: grave news from the last six hours that at least
+ * four newsrooms are covering. While there is one, the site drops its
+ * seasonal decorations. Routine stories ("Seven killed in road accidents in
+ * 24 hours") rarely reach four newsrooms; an earthquake reaches them all.
+ * Expects grouped stories (see groupStories).
+ */
+export function majorBreaking(stories: Story[], now: number): Story | null {
+  return (
+    stories.find(
+      (s) =>
+        s.publishedAt &&
+        now - Date.parse(s.publishedAt) < 6 * HOUR &&
+        sourceCount(s) >= 4 &&
+        [s.title, ...(s.also ?? []).map((c) => c.title)].some(isGrave),
+    ) ?? null
+  );
 }
 
 /**

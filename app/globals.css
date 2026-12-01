@@ -17,6 +17,9 @@
   --line-strong: rgb(22 21 15 / 0.26);
   --accent: #c62b16;
   --accent-ink: #fff8f0;
+  /* "Breaking" stays signal red whatever the seasonal theme. */
+  --breaking: #c62b16;
+  --breaking-ink: #fff8f0;
   --selection: rgb(198 43 22 / 0.18);
   /* Market moves (always with ▲/▼, never colour alone). */
   --up: #1d6b3a;
@@ -35,6 +38,8 @@
   --line-strong: rgb(241 237 228 / 0.22);
   --accent: #ff4b2b;
   --accent-ink: #0c0c0b;
+  --breaking: #ff4b2b;
+  --breaking-ink: #0c0c0b;
   --selection: rgb(255 75 43 / 0.32);
   --up: #6cc68a;
   --down: #ff7a66;
@@ -54,6 +59,8 @@
   --color-accent-ink: var(--accent-ink);
   --color-up: var(--up);
   --color-down: var(--down);
+  --color-breaking: var(--breaking);
+  --color-breaking-ink: var(--breaking-ink);
 
   /* Latin face first, then its Devanagari partner, then system fallbacks
      (Nirmala UI on Windows, Kohinoor on Apple, Noto on Android). */
@@ -256,7 +263,250 @@ html.js [data-reveal]:not([data-revealed]) {
   hyphens: manual;
 }
 
+/* ── Seasonal themes ────────────────────────────────────────────────────────
+   Dates and colours: lib/seasons.ts. Colours arrive as custom properties on
+   html[data-season] (components/season-head.tsx); the decoration markup is
+   components/season-decor.tsx. Header and hero only: cards, story text and
+   the Breaking banner never change. */
+
+/* The festive toggle only exists while a theme is on offer, and shows its state before React loads. */
+html:not([data-season-today]) .festive-toggle {
+  display: none;
+}
+html[data-season] .festive-toggle {
+  color: var(--accent);
+}
+html[data-season] .festive-toggle svg {
+  fill: currentColor;
+}
+
+/* A faint glow of the theme's main colour at the top of the front page's lead.
+   Kept weak enough that muted text over it still passes 4.5:1
+   (scripts/check-theme-contrast.mjs checks these same strengths). */
+html[data-season] .season-hero {
+  background-image: radial-gradient(
+    ellipse 60% 180px at 30% 0,
+    color-mix(in srgb, var(--season-1) 6%, transparent),
+    transparent
+  );
+}
+html.dark[data-season] .season-hero {
+  background-image: radial-gradient(
+    ellipse 60% 180px at 30% 0,
+    color-mix(in srgb, var(--season-1) 12%, transparent),
+    transparent
+  );
+}
+
+.season-decor {
+  position: absolute;
+  inset: 0;
+  z-index: -1; /* above the header's background, below its content */
+  pointer-events: none;
+}
+.season-anim {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.season-anim > i {
+  position: absolute;
+  display: block;
+  opacity: 0;
+}
+/* Inside the header's bottom edge, never hanging over what's below
+   (on wide screens that's the red Breaking banner). */
+.season-garland {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background-repeat: repeat-x;
+  background-position: center top;
+}
+
+/* Christmas: soft snow, a few cycles. */
+.season-anim[data-anim="snow"] > i {
+  top: 0;
+  left: var(--x);
+  width: var(--s);
+  height: var(--s);
+  border-radius: 50%;
+  background: #7a90a6;
+  animation: season-fall var(--dur) linear var(--delay) 3 both;
+}
+.dark .season-anim[data-anim="snow"] > i {
+  background: #fff;
+}
+
+/* Monsoon: light rain streaks. */
+.season-anim[data-anim="rain"] > i {
+  top: 0;
+  left: var(--x);
+  width: 1px;
+  height: 12px;
+  background: linear-gradient(transparent, var(--c));
+  animation: season-rain var(--dur) linear var(--delay) 6 both;
+}
+
+/* Holi: puffs of colour powder. */
+.season-anim[data-anim="bursts"] > i {
+  left: var(--x);
+  top: var(--y);
+  width: var(--s);
+  height: var(--s);
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--c) 0 28%, transparent 70%);
+  animation: season-burst 1.8s ease-out var(--delay) 2 both;
+}
+
+/* Nepali New Year: twinkling sparkles. */
+.season-anim[data-anim="sparkles"] > i {
+  left: var(--x);
+  top: var(--y);
+  width: var(--s);
+  height: var(--s);
+  background: var(--c);
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  animation: season-twinkle 1.6s ease-in-out var(--delay) 4 both;
+}
+
+/* Maghe Sankranti: a warm light sweeping across, twice. */
+.season-anim[data-anim="shimmer"] > i {
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 35%;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--season-1) 30%, transparent), transparent);
+  animation: season-sweep 3.2s ease-in-out var(--delay) 2 both;
+}
+
+/* Dashain: kites bobbing on the wind. They stay put once the motion ends. */
+.season-anim[data-anim="kites"] > i {
+  left: var(--x);
+  top: var(--y);
+  opacity: 0.8;
+  transform-origin: 50% 100%;
+  animation: season-kite var(--dur) ease-in-out var(--delay) 3;
+}
+.season-anim[data-anim="kites"] > i > svg {
+  display: block;
+}
+
+/* Tihar: diyas along the marigold garland, flames flickering, then a steady glow. */
+.season-diya {
+  position: absolute;
+  top: -3px;
+  left: var(--x);
+  display: block;
+  transform: translateX(-50%);
+}
+.season-diya > svg {
+  display: block;
+}
+.season-flame {
+  position: absolute;
+  bottom: 7px;
+  left: 50%;
+  display: block;
+  width: 4px;
+  height: 7px;
+  margin-left: -2px;
+  border-radius: 50% 50% 45% 45% / 65% 65% 35% 35%;
+  background: linear-gradient(#fff3c4, #ffc04d 55%, #ff8a1f);
+  box-shadow: 0 0 6px 2px rgb(255 186 82 / 0.55);
+  transform-origin: 50% 100%;
+  animation: season-flicker 0.9s ease-in-out var(--delay) 10 alternate;
+}
+
 /* ── Keyframes ──────────────────────────────────────────────────────────── */
+
+@keyframes season-fall {
+  from {
+    transform: translate3d(0, -8px, 0);
+    opacity: 0;
+  }
+  15%,
+  80% {
+    opacity: var(--o, 0.8);
+  }
+  to {
+    transform: translate3d(var(--dx, 0), 60px, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes season-rain {
+  from {
+    transform: translate3d(0, -14px, 0) rotate(12deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.55;
+  }
+  to {
+    transform: translate3d(-12px, 62px, 0) rotate(12deg);
+    opacity: 0;
+  }
+}
+
+@keyframes season-burst {
+  from {
+    transform: translate(-50%, -50%) scale(0.2);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.55;
+  }
+  to {
+    transform: translate(-50%, -50%) scale(1.2);
+    opacity: 0;
+  }
+}
+
+@keyframes season-twinkle {
+  0%,
+  100% {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+  50% {
+    transform: scale(1) rotate(45deg);
+    opacity: 0.9;
+  }
+}
+
+@keyframes season-sweep {
+  from {
+    transform: translateX(-100%);
+    opacity: 1;
+  }
+  to {
+    transform: translateX(300%);
+    opacity: 1;
+  }
+}
+
+@keyframes season-kite {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(-6deg);
+  }
+  50% {
+    transform: translate(var(--dx, 6px), -4px) rotate(6deg);
+  }
+}
+
+@keyframes season-flicker {
+  from {
+    transform: scale(1, 1);
+    opacity: 1;
+  }
+  to {
+    transform: scale(0.85, 1.12);
+    opacity: 0.85;
+  }
+}
 
 @keyframes ticker {
   to {
@@ -290,6 +540,14 @@ html.js [data-reveal]:not([data-revealed]) {
   }
   .ticker-clone {
     display: none;
+  }
+  /* Seasonal themes keep their colours and garland; moving particles go, kites and diyas hold still. */
+  .season-anim:not([data-anim="kites"]) {
+    display: none;
+  }
+  .season-decor *,
+  .season-decor *::before {
+    animation: none !important;
   }
   ::view-transition-group(*),
   ::view-transition-old(*),
