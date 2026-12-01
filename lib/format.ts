@@ -1,3 +1,4 @@
+import { BS_MONTHS, toBikramSambat } from "./bikram-sambat";
 import { localDigits, strings, type Locale } from "./i18n";
 import { site } from "./site";
 
@@ -68,11 +69,20 @@ export function formatLong(input: string | number, locale: Locale = "en") {
   return `${WEEKDAYS.en[z.weekday]} ${z.day} ${MONTHS_LONG_EN[z.month - 1]} ${z.year}, ${z.hh}:${z.mm} ${site.timeZoneLabel}`;
 }
 
-/** "Tue 1 Dec 2026" / "मंगलबार १ डिसेम्बर" */
-export function formatDateline(input: string | number, locale: Locale = "en") {
+/**
+ * Today's date in Kathmandu in both calendars:
+ * { weekday: "Tuesday", bs: "15 Mangsir 2083", ad: "1 Dec 2026" } or
+ * { weekday: "मंगलबार", bs: "१५ मंसिर २०८३", ad: "१ डिसेम्बर २०२६" }.
+ * `bs` is null outside the converter's range.
+ */
+export function formatToday(input: number, locale: Locale = "en") {
   const z = zoned(input);
-  if (locale === "ne") return `${WEEKDAYS.ne[z.weekday]} ${formatDay(input, "ne")}`;
-  return `${WEEKDAYS.en[z.weekday].slice(0, 3)} ${z.day} ${MONTHS.en[z.month - 1]} ${z.year}`;
+  const bs = toBikramSambat(z.year, z.month, z.day);
+  return {
+    weekday: WEEKDAYS[locale][z.weekday],
+    bs: bs ? `${localDigits(bs.day, locale)} ${BS_MONTHS[locale][bs.month - 1]} ${localDigits(bs.year, locale)}` : null,
+    ad: `${localDigits(z.day, locale)} ${MONTHS[locale][z.month - 1]} ${localDigits(z.year, locale)}`,
+  };
 }
 
 /** "Just now", "12m ago", "3h ago", "2d ago", then a short date. */

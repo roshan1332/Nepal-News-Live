@@ -9,7 +9,9 @@ import type { FeedResult, NewsSnapshot, Story } from "./types";
 /** Each feed is refreshed at most this often. */
 export const REFRESH_SECONDS = 600;
 
-const MAX_PER_FEED = 30;
+// Twelve feeds: 25 each is plenty, and keeps the page (which carries every
+// story for instant search) light.
+const MAX_PER_FEED = 25;
 const MAX_RESPONSE_BYTES = 3_000_000;
 const ARTICLE_CONCURRENCY = 6;
 const USER_AGENT = "NepalNewsLive/1.0 (RSS reader)";

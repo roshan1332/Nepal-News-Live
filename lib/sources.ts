@@ -4,7 +4,16 @@
 
 export type Lang = "ne" | "en";
 
-export type SourceId = "onlinekhabar" | "setopati" | "ratopati" | "kathmandu-post" | "nepali-times";
+export type SourceId =
+  | "onlinekhabar"
+  | "setopati"
+  | "ratopati"
+  | "khabarhub"
+  | "himal-khabar"
+  | "bbc-nepali"
+  | "kathmandu-post"
+  | "himalayan-times"
+  | "nepali-times";
 
 export type FeedConfig = {
   url: string;
@@ -59,6 +68,36 @@ export const SOURCES: Source[] = [
     ],
   },
   {
+    id: "khabarhub",
+    name: "Khabarhub",
+    short: "Khabarhub",
+    nameNe: "खबरहब",
+    home: "https://khabarhub.com",
+    color: "#3bb8d9",
+    feeds: [
+      { url: "https://khabarhub.com/feed", lang: "ne" },
+      { url: "https://english.khabarhub.com/feed", lang: "en" },
+    ],
+  },
+  {
+    id: "himal-khabar",
+    name: "Himal Khabar",
+    short: "Himal Khabar",
+    nameNe: "हिमालखबर",
+    home: "https://www.himalkhabar.com",
+    color: "#c2a27c",
+    feeds: [{ url: "https://www.himalkhabar.com/feed", lang: "ne" }],
+  },
+  {
+    id: "bbc-nepali",
+    name: "BBC News Nepali",
+    short: "BBC Nepali",
+    nameNe: "बीबीसी नेपाली",
+    home: "https://www.bbc.com/nepali",
+    color: "#f07c3a",
+    feeds: [{ url: "https://feeds.bbci.co.uk/nepali/rss.xml", lang: "ne" }],
+  },
+  {
     id: "kathmandu-post",
     name: "The Kathmandu Post",
     short: "Kathmandu Post",
@@ -66,6 +105,15 @@ export const SOURCES: Source[] = [
     home: "https://kathmandupost.com",
     color: "#3fbfa3",
     feeds: [{ url: "https://kathmandupost.com/rss", lang: "en", enrichFromArticle: true }],
+  },
+  {
+    id: "himalayan-times",
+    name: "The Himalayan Times",
+    short: "Himalayan Times",
+    nameNe: "द हिमालयन टाइम्स",
+    home: "https://thehimalayantimes.com",
+    color: "#7cbf4e",
+    feeds: [{ url: "https://thehimalayantimes.com/rssFeed/15", lang: "en" }],
   },
   {
     id: "nepali-times",
@@ -100,6 +148,11 @@ export const IMAGE_HOSTS = [
   "rpcdn.ratopati.com",
   "assets-cdn.kathmandupost.com",
   "media.nepalitimes.com",
+  "www.khabarhub.com",
+  "english.khabarhub.com",
+  "www.himalkhabar.com",
+  "ichef.bbci.co.uk",
+  "thehimalayantimes.com",
 ];
 
 export function canOptimizeImage(url: string) {

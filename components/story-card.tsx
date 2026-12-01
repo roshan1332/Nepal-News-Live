@@ -3,6 +3,7 @@ import { SOURCE_BY_ID } from "@/lib/sources";
 import type { Story } from "@/lib/types";
 import { ArticleImage } from "./article-image";
 import { BookmarkButton } from "./bookmark-button";
+import { CoverageList } from "./coverage-list";
 import { TimeAgo } from "./time-ago";
 
 /**
@@ -11,6 +12,7 @@ import { TimeAgo } from "./time-ago";
  * Wider screens: a vertical card with a 16:10 image on top.
  * `compact` drops the snippet; `reveal={false}` skips the scroll animation
  * (for cards already on screen at load, so they paint immediately).
+ * Stories covered by several newsrooms list the others below.
  */
 export function StoryCard({
   story,
@@ -80,6 +82,9 @@ export function StoryCard({
           </p>
         )}
       </div>
+
+      {/* Full card width on phones, where the text column is narrow. */}
+      <CoverageList story={story} locale={locale} className="order-3 col-span-2 mt-2.5 sm:mt-3" />
     </article>
   );
 }

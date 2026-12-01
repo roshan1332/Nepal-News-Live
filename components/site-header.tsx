@@ -1,5 +1,4 @@
 import { DeskNav, EditionSwitch, SavedLink, SearchButton } from "./header-controls";
-import { LocalClock } from "./local-clock";
 import { ThemeToggle } from "./theme-toggle";
 import { Wordmark } from "./wordmark";
 
@@ -15,7 +14,6 @@ export function SiteHeader() {
           <Wordmark />
           <DeskNav className="hidden lg:block" />
           <div className="ml-auto flex items-center gap-1 sm:gap-2">
-            <LocalClock />
             <EditionSwitch className="mr-2 hidden lg:flex" />
             <SearchButton />
             <SavedLink />

@@ -60,13 +60,17 @@ export function NewsExplorer({
     setFilters(DEFAULT_FILTERS);
   };
 
+  // A grouped story is found by any of its reports: their headlines and newsrooms.
   const index = useMemo(
     () =>
       stories.map((story) => {
-        const source = SOURCE_BY_ID[story.source];
+        const reports = [story, ...(story.also ?? [])];
+        const sources = new Set(reports.map((r) => r.source));
+        const names = [...sources].map((id) => `${SOURCE_BY_ID[id].name} ${SOURCE_BY_ID[id].nameNe}`);
         return {
           story,
-          text: searchable(`${story.title} ${story.snippet} ${story.tags.join(" ")} ${source.name} ${source.nameNe}`),
+          sources,
+          text: searchable(`${reports.map((r) => r.title).join(" ")} ${story.snippet} ${story.tags.join(" ")} ${names.join(" ")}`),
         };
       }),
     [stories],
@@ -75,7 +79,7 @@ export function NewsExplorer({
   const { matches, counts } = useMemo(() => {
     const terms = searchable(deferredQuery).split(/\s+/).filter(Boolean);
     const base = index.filter(
-      ({ story, text }) => (filters.source === "all" || story.source === filters.source) && terms.every((term) => text.includes(term)),
+      ({ sources, text }) => (filters.source === "all" || sources.has(filters.source)) && terms.every((term) => text.includes(term)),
     );
     const counts: Record<string, number> = { all: base.length };
     for (const { story } of base) counts[story.category] = (counts[story.category] ?? 0) + 1;
@@ -84,7 +88,7 @@ export function NewsExplorer({
   }, [index, deferredQuery, filters.source, filters.cat]);
 
   // Only offer newsrooms that actually have stories in this edition.
-  const sources = useMemo(() => SOURCES.filter((s) => stories.some((story) => story.source === s.id)), [stories]);
+  const sources = useMemo(() => SOURCES.filter((s) => index.some((entry) => entry.sources.has(s.id))), [index]);
 
   const filtered = filters.cat !== "all" || filters.source !== "all" || query.trim() !== "";
   const listKey = `${filters.cat}|${filters.source}|${deferredQuery.trim()}`;

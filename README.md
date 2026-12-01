@@ -1,14 +1,20 @@
 # Nepal News Live
 
-A fast, mobile-first aggregator for Nepal's news, in Nepali and English. It pulls the public RSS feeds of five newsrooms into one installable web app. Every story links to the original article.
+A fast, mobile-first aggregator for Nepal's news, in Nepali and English. It pulls the public RSS feeds of nine newsrooms into one installable web app, with one card per story listing every newsroom that covered it. Every story links to the original article.
 
 | Newsroom | Feeds |
 | --- | --- |
 | Onlinekhabar | `onlinekhabar.com/feed` (Nepali), `english.onlinekhabar.com/feed` |
 | Setopati | `setopati.com/feed` (Nepali) |
 | Ratopati | `ratopati.com/feed` (Nepali), `english.ratopati.com/feed` |
+| Khabarhub | `khabarhub.com/feed` (Nepali), `english.khabarhub.com/feed` |
+| Himal Khabar | `himalkhabar.com/feed` (Nepali) |
+| BBC News Nepali | `feeds.bbci.co.uk/nepali/rss.xml` (Nepali) |
 | The Kathmandu Post | `kathmandupost.com/rss` |
+| The Himalayan Times | `thehimalayantimes.com/rssFeed/15` (its Nepal section) |
 | Nepali Times | `nepalitimes.com/feed` |
+
+Tried and left out: Annapurna Post and Annapurna Express (no dates in the feed); Baahrakhari, Nepal Live, Nepal News and Deshsanchar (almost no photos); Republica, Nagarik, Ekantipur, Gorkhapatra, The Rising Nepal, Lokaantar and Nepal Press (no working feed); Ukaalo and Pahilo Post (blocked or down).
 
 Built with Next.js 16 (App Router, Cache Components), Tailwind CSS 4, React Three Fiber (the globe) and GSAP (scroll reveals). No API keys are needed.
 
@@ -21,13 +27,15 @@ npm install
 npm run dev        # http://localhost:3000
 ```
 
-For production: `npm run build && npm start`. Set `NEXT_PUBLIC_SITE_URL` to your real address (see `.env.example`) so canonical links, the sitemap and share previews use it.
+For production: `npm run build && npm start`.
+
+Canonical links, share images and the sitemap use `https://nepal-news-live.onrender.com` (`site.url` in `lib/site.ts`), even in a local build. To serve from another domain, change `site.url` or set `NEXT_PUBLIC_SITE_URL` at build time (see `.env.example`).
 
 ## Deploying
 
-- **Docker (Render, Railway, Fly.io, any server):** the included `Dockerfile` builds Next.js's standalone server on Node 26 and runs it as a non-root user on `$PORT`. On Render, pick the Docker runtime and add `NEXT_PUBLIC_SITE_URL` (for example `https://your-app.onrender.com`) under Environment. Render passes it into the build. The build needs internet access, because it downloads fonts and prerenders the front pages from the RSS feeds.
+- **Docker (Render, Railway, Fly.io, any server):** the included `Dockerfile` builds Next.js's standalone server on Node 26 and runs it as a non-root user on `$PORT`. On Render, pick the Docker runtime; no environment variables are required. The build needs internet access, because it downloads fonts and prerenders the pages from the RSS feeds.
 - **Node without Docker:** build command `npm ci && npm run build`, start command `npm start`.
-- **Vercel:** import the repository; only `NEXT_PUBLIC_SITE_URL` needs setting.
+- **Vercel:** import the repository. Set `NEXT_PUBLIC_SITE_URL` if it won't be served from the Render address.
 
 Photos are resized to WebP on all of these, since they run Linux.
 
@@ -38,18 +46,38 @@ Photos are resized to WebP on all of these, since they run Linux.
 | `/` | Every story, English labels |
 | `/ne` | नेपाली संस्करण: Nepali stories, Nepali labels, Nepali digits and times ("१२ मिनेट अघि") |
 | `/en` | English edition |
-| `/saved` | Bookmarked stories, stored on the device and readable offline |
+| `/saved` | Bookmarked stories, stored on the device and readable offline (the bookmark icon in the header) |
+| `/about`, `/privacy`, `/contact` | How the site works and where its data comes from; what's stored and seen; GitHub Issues for contact |
 | `/offline` | Shown by the service worker when there's no connection |
 
 Each edition is its own static page, so switching language is a normal link. Search engines see three properly labelled pages (hreflang).
 
+## The bar at the top
+
+A slim strip above the header on every page, scrolling sideways on phones:
+
+- **Today's date** in Bikram Sambat and AD ("Tuesday, 15 Mangsir 2083 · 1 Dec 2026"), and the time in Kathmandu. The conversion (`lib/bikram-sambat.ts`) uses the official month-length table for 2080–2090 BS, checked day by day against `nepali-date-converter`. It runs in the browser, so the date turns over at midnight NPT.
+- **NEPSE index** (NepaliPaisa), **gold and silver per tola** (FENEGOSIDA), **USD and INR rates** (Nepal Rastra Bank) and **Kathmandu weather** (Open-Meteo, CC BY 4.0).
+
+`lib/market.ts` fetches each source on the server in a `'use cache'` function (every 15 minutes for NEPSE and weather, 30 for the daily rates), keeps the last good value, and leaves an item out when its source is down. NRB closes connections that arrive back to back, so requests retry after a pause.
+
 ## The front page
 
 1. **Breaking banner:** a red crawl of stories the publishers themselves tagged as lead stories (मुख्य समाचार, मेन स्टोरी, Cover) in the last two hours. When there are none, it becomes a quiet "Latest" crawl.
-2. **Top story:** the newest lead story with a photo, shown big, with three more from other newsrooms beneath it.
-3. **Latest:** a column of the ten newest headlines with times.
+2. **Top story:** the story with a photo that scores best on coverage: one point per newsroom that reported it, a point and a half if a publisher tagged it as its lead, minus a quarter point per hour of age. Three more from other newsrooms sit beneath it.
+3. **Latest:** a column of the ten newest headlines with times ("Ratopati +2" when other newsrooms covered it too).
 4. **Trending:** the topics covered by the most stories in the last 24 hours. RSS carries no view counts, so this is about coverage, not readership. Topics come from publisher tags (रास्वपा, Sandeep Lamichhane…) and names in English headlines, each matched against every story, and must be covered by two newsrooms (or by four stories from one). Tapping a topic searches for it. The globe sits beside this section on wide screens only; phones never download it.
-5. **Every story:** search (Nepali or English), source chips, sticky category tabs with live counts, and the card grid (12 at a time).
+5. **Every story:** search (Nepali or English), source chips, sticky category tabs with live counts, and the card grid (12 at a time). Search and the source filter match every report in a group.
+
+### One card per story
+
+`lib/cluster.ts` groups reports of the same event, so each story appears once with "Also covered by ● Setopati ● Khabarhub" links to every other report:
+
+- **Translations:** Onlinekhabar, Ratopati and Khabarhub run English versions of their Nepali stories with the same photo, so an identical image file (same newsroom, other language) links them. The card shows one language version, the one most newsrooms used, and links the other as "English version" or "Nepali version".
+- **Other newsrooms:** headlines and summaries are compared with TF-IDF cosine similarity, within a language and a 36-hour window. Nepali words are normalised first (spelling variants such as काठमाडौँ/काठमाडौं, attached postpositions such as -को, -मा, -लाई, Devanagari digits). Pairs scoring 0.36 or more join; on real feeds, pairs above 0.4 were consistently the same event.
+- **Safeguards:** a group never holds two reports from the same newsroom in the same language (a follow-up isn't a duplicate), and every same-language pair in it must resemble each other, so unrelated stories can't chain together.
+
+Trending counts individual reports, since several newsrooms covering a topic is the signal.
 
 **Reader features:** dark/light mode, bookmarks (the icon on every card; the header shows the count), a back-to-top button, and search reachable from the header.
 
@@ -71,12 +99,13 @@ The service worker only registers in production builds, and installing needs HTT
 
 ## How fetching works
 
-`lib/feeds.ts` fetches each of the seven feeds in a `'use cache'` function:
+`lib/feeds.ts` fetches each of the twelve feeds (up to 25 stories each) in a `'use cache'` function:
 
 - **Every 10 minutes.** A feed is cached for 10 minutes; after that, the next visit refreshes it in the background while visitors keep getting the cached page instantly.
 - **Failures are skipped.** A feed that errors, times out, or isn't RSS is left out. The rest of the page renders, a slim notice names the missing newsroom, and that feed is retried about a minute later. An earlier copy is shown if one exists.
 - **Kathmandu Post enrichment.** Its feed has no dates or images, so each new article page is fetched once (six at a time) for its `og:image` and "Published/Updated at" time, then cached for days.
-- **Normalising.** `lib/rss.ts` parses RSS and Atom, cleans HTML, strips datelines ("१५ मंसिर, काठमाडौं ।"), trims snippets at word boundaries, files each story under a desk using publisher tags and URL sections, and keeps topic tags for Trending.
+- **Normalising.** `lib/rss.ts` parses RSS and Atom, cleans HTML, strips datelines ("१५ मंसिर, काठमाडौं ।", "काठमाडौँ– ", "KATHMANDU:"), turns The Himalayan Times' "Key Takeaways" bullets into sentences, trims snippets at word boundaries, and keeps topic tags for Trending.
+- **Sections.** A story's desk comes from the publisher's own sections where they name one (categories, or the URL path for the Kathmandu Post, The Himalayan Times and Setopati). Otherwise specific headline words decide: "क्रिकेट", "Gold Cup" for Sports; "NEPSE", "ब्याजदर" for Business; "फिल्म", "actress" for Entertainment. Faraway places and leaders mark World, but only in Nepali headlines that don't mention Nepal (English feeds without sections are home-news feeds, where "US climber found dead at Mera Peak" is a Nepal story). Anything else is National.
 
 To add or remove a newsroom, edit `lib/sources.ts`, including `IMAGE_HOSTS` if its photos come from a new host.
 
@@ -87,7 +116,7 @@ To add or remove a newsroom, edit `lib/sources.ts`, including `IMAGE_HOSTS` if i
 | Headlines | Newsreader | Noto Serif Devanagari |
 | Text and UI | Schibsted Grotesk | Mukta |
 
-Every story carries `lang="ne"` or `lang="en"`. Nepali text never gets letter-spacing, which would break the shirorekha, and gets taller line-heights. Search ignores case and zero-width joiners. Interface text lives in `lib/i18n.ts`.
+Every story carries `lang="ne"` or `lang="en"`. Nepali text never gets letter-spacing, which would break the shirorekha, and gets taller line-heights. Search ignores case, zero-width joiners and common spelling variants (ँ/ं, ी/ि, ू/ु). Interface text lives in `lib/i18n.ts`.
 
 ## Performance
 
@@ -95,11 +124,12 @@ Lighthouse's mobile test (simulated slow 4G and a 4× slower CPU), with photos e
 
 | Page | Performance | Largest paint | Blocking time | Layout shift |
 | --- | --- | --- | --- | --- |
-| `/` | 94 | 1.1 s | 300 ms | 0 |
-| `/ne` | 92 | 0.9 s | 340 ms | 0 |
-| `/en` | 99 | 0.9 s | 120 ms | 0 |
+| `/` | 96 | 1.1 s | 240 ms | 0 |
+| `/ne` | 93 | 1.1 s | 310 ms | 0 |
+| `/en` | 98 | 1.1 s | 170 ms | 0 |
+| `/about` | 100 | 0.8 s | 90 ms | 0 |
 
-Accessibility, best practices and SEO scored 100 on all three. Blocking time varies by a couple of hundred milliseconds between runs.
+Accessibility, best practices and SEO scored 100 on all of them. Blocking time varies by a couple of hundred milliseconds between runs.
 
 What keeps it fast:
 
@@ -116,18 +146,25 @@ What keeps it fast:
 app/
   page.tsx, ne/, en/      the three editions (all render components/front-page.tsx)
   saved/, offline/        bookmarks and the offline fallback
+  about/, privacy/, contact/
   manifest.ts, robots.ts, sitemap.ts, opengraph-image.png, icon.png, apple-icon.png
 lib/
+  site.ts                 name, production URL, repository, home city
   sources.ts              newsrooms, feed URLs, image hosts
   feeds.ts                fetching, caching, failure handling, KP enrichment
-  rss.ts                  parsing, cleanup, snippets, categories, topic tags
+  rss.ts                  parsing, cleanup, snippets, sections, topic tags
+  cluster.ts              grouping reports of the same event
+  market.ts               NEPSE, gold, exchange rates, weather
+  bikram-sambat.ts        BS dates
   front.ts, trending.ts   top story, breaking, trending selection
   i18n.ts, format.ts      editions, Nepali/English strings, digits and dates
+  text.ts                 matching: normalising and stemming Nepali
   bookmarks.ts            saved stories (localStorage)
   filters.ts              URL-backed filter state
 components/
   front-page.tsx          page assembly
-  breaking-banner, top-story, latest-column, trending, news-explorer, story-card
+  breaking-banner, top-story, latest-column, trending, news-explorer, story-card, coverage-list
+  market-bar, market-strip  the bar at the top
   header-controls.tsx     edition switch, search, saved, desk menu
   install-prompt, back-to-top, service-worker
 public/sw.js              service worker

@@ -1,5 +1,6 @@
+import { sourceCount } from "@/lib/cluster";
 import { formatClock, formatDay } from "@/lib/format";
-import { anchor, strings, type Edition, type Locale } from "@/lib/i18n";
+import { anchor, localDigits, strings, type Edition, type Locale } from "@/lib/i18n";
 import { SOURCE_BY_ID } from "@/lib/sources";
 import type { Story } from "@/lib/types";
 import { FilterLink } from "./filter-link";
@@ -28,6 +29,7 @@ export function LatestColumn({
       <ol>
         {stories.map((s) => {
           const source = SOURCE_BY_ID[s.source];
+          const others = sourceCount(s) - 1;
           const sameDay = s.publishedAt && !s.dateOnly && now - Date.parse(s.publishedAt) < DAY;
           return (
             <li key={s.id} className="border-b border-line">
@@ -45,6 +47,14 @@ export function LatestColumn({
                   <span className="kicker mt-1 flex items-center gap-1.5 text-muted">
                     <span className="size-1.5 shrink-0 rounded-full" style={{ background: source.color }} aria-hidden />
                     {source.short}
+                    {others > 0 && (
+                      <>
+                        <span aria-hidden>+{localDigits(others, locale)}</span>
+                        <span lang={locale} className="sr-only">
+                          {t.andMore(others)}
+                        </span>
+                      </>
+                    )}
                   </span>
                 </span>
               </a>

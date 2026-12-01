@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Mukta, Newsreader, Noto_Serif_Devanagari, Schibsted_Grotesk } from "next/font/google";
 import { BackToTop } from "@/components/back-to-top";
 import { InstallPrompt } from "@/components/install-prompt";
+import { MarketBar } from "@/components/market-bar";
 import { ServiceWorker } from "@/components/service-worker";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -83,6 +84,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           Skip to content
         </a>
+        <MarketBar />
         <SiteHeader />
         <main id="main" className="flex-1">
           {children}

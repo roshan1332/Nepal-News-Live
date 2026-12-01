@@ -3,6 +3,7 @@ import { SOURCE_BY_ID } from "@/lib/sources";
 import type { Story } from "@/lib/types";
 import { ArticleImage } from "./article-image";
 import { BookmarkButton } from "./bookmark-button";
+import { CoverageList } from "./coverage-list";
 import { FilterLink } from "./filter-link";
 import { ArrowRight, ArrowUpRight } from "./icons";
 import { TimeAgo } from "./time-ago";
@@ -69,6 +70,8 @@ export function TopStory({ story, locale, edition }: { story: Story; locale: Loc
           {story.snippet}
         </p>
       )}
+
+      <CoverageList story={story} locale={locale} className="mt-4" />
 
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <a

@@ -8,6 +8,7 @@ import { filtersToQuery, scrollToStories, useFilters } from "@/lib/filters";
 import { anchor, EDITIONS, editionPath, localDigits } from "@/lib/i18n";
 import { useLocale } from "@/lib/use-locale";
 import { FilterLink } from "./filter-link";
+import { Bookmark } from "./icons";
 
 const deskLink =
   "block rounded-full px-3 py-1.5 font-serif text-[0.95rem] text-muted transition-colors hover:bg-surface hover:text-ink";
@@ -99,9 +100,7 @@ export function SavedLink() {
   const { locale, t } = useLocale();
   return (
     <Link href="/saved" aria-label={`${t.savedTitle} (${count})`} title={t.savedTitle} className={iconButton}>
-      <svg aria-hidden viewBox="0 0 24 24" className="size-[1.05rem]" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinejoin="round">
-        <path d="M6.5 3.75h11a.75.75 0 0 1 .75.75v15.6a.4.4 0 0 1-.64.32L12 16.25l-5.61 4.17a.4.4 0 0 1-.64-.32V4.5a.75.75 0 0 1 .75-.75Z" />
-      </svg>
+      <Bookmark className="size-[1.05rem]" />
       {count > 0 && (
         <span className="absolute -top-0.5 -right-0.5 grid min-w-4 place-items-center rounded-full bg-accent px-1 text-[0.625rem] leading-4 font-semibold text-accent-ink tabular-nums">
           {localDigits(count, locale)}

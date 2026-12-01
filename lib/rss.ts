@@ -4,8 +4,8 @@
 import { createHash } from "node:crypto";
 import { XMLParser } from "fast-xml-parser";
 import type { CategoryId } from "./categories";
-import type { Feed, SourceId } from "./sources";
-import { searchable } from "./text";
+import type { Feed, Lang, SourceId } from "./sources";
+import { searchable, terms } from "./text";
 import type { Story } from "./types";
 
 export type RawItem = {
@@ -165,7 +165,11 @@ export function plainText(html: string): string {
 const MONTHS = "Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec";
 
 export function makeSnippet(html: string, lang: "ne" | "en", max = 170): string {
-  const plain = plainText(html).replace(/The post .{0,300}? appeared first on .{0,120}?\.?$/i, "").trim();
+  // The Himalayan Times sends "Key Takeaways:<tab>point<tab>point": make the
+  // points sentences.
+  const takeaways = /^\s*Key takeaways?\s*:\s*/i;
+  const source = takeaways.test(html) ? html.replace(takeaways, "").replace(/([^\s.!?:])\s*\t\s*/g, "$1. ") : html;
+  const plain = plainText(source).replace(/The post .{0,300}? appeared first on .{0,120}?\.?$/i, "").trim();
   // Publishers often cut their own summaries; remember so we can say so.
   const clipped = /(?:\[(?:…|\.\.\.)\]|…|\.{3})$/.test(plain);
   let t = plain
@@ -173,13 +177,17 @@ export function makeSnippet(html: string, lang: "ne" | "en", max = 170): string 
     .replace(/\s*(?:…|\.{3})$/, "")
     .trim();
 
-  // Drop datelines such as "१५ मंसिर, काठमाडौं ।", "सुर्खेत ।" or "Kathmandu, December 1".
+  // Drop datelines such as "१५ मंसिर, काठमाडौं ।", "काठमाडौँ– ", "सुर्खेत ।",
+  // "Kathmandu, December 1" or "KATHMANDU:".
   if (lang === "ne") {
-    const danda = t.indexOf("।");
-    const head = t.slice(0, danda);
-    if (danda > 0 && danda <= 30 && head.split(/\s+/).length <= 4) t = t.slice(danda + 1).trim();
+    const end = /।|\s?[–—](?=\s)|\s-(?=\s)/.exec(t);
+    if (end && end.index > 0 && end.index <= 30 && t.slice(0, end.index).trim().split(/\s+/).length <= 4) {
+      t = t.slice(end.index + end[0].length).trim();
+    }
   } else {
-    t = t.replace(new RegExp(`^[A-Z][A-Za-z .'-]{1,30},\\s*(?:${MONTHS})[a-z]*\\.?\\s+\\d{1,2}\\s*(?:[-–—:|]\\s*)?`), "");
+    t = t
+      .replace(new RegExp(`^[A-Z][A-Za-z .'-]{1,30},\\s*(?:${MONTHS})[a-z]*\\.?\\s+\\d{1,2}\\s*(?:[-–—:|]\\s*)?`), "")
+      .replace(/^[A-Z][A-Z .'-]{2,30}(?:\s*\([A-Za-z]+\))?\s*[:–—-]\s+/, "");
   }
 
   const out = truncate(t, max);
@@ -196,26 +204,85 @@ export function truncate(value: string, max: number): string {
 
 // ── Categories ───────────────────────────────────────────────────────────
 
-// Checked in order; the first desk with a matching word wins. Keywords are
-// compared as whole words, so "विश्व" (world) doesn't match "विश्वविद्यालय".
-const RULES: [CategoryId, string[]][] = [
+// A story's desk comes from the publisher's own sections when they name one
+// (categories, or the URL path for some sites). Otherwise the headline
+// decides, and failing that it's national news.
+
+// Publisher sections. Checked in order; the first desk with a matching word
+// wins. Compared as whole words, so "विश्व" (world) doesn't match "विश्वविद्यालय".
+const SECTION_RULES: [CategoryId, string[]][] = [
   ["opinion", ["ब्लग", "विचार", "सम्पादकीय", "अन्तर्वार्ता", "दृष्टिकोण", "opinion", "editorial", "editorials", "column", "columns", "interview", "interviews", "blog", "analysis", "comment"]],
   ["sports", ["खेलकुद", "खेल", "क्रिकेट", "फुटबल", "sports", "sport", "cricket", "football"]],
   ["world", ["अन्तर्राष्ट्रिय", "विश्व", "international", "world"]],
-  ["business", ["बिजनेस", "विजनेश", "बिजनेश", "अर्थ", "अर्थनीति", "अर्थतन्त्र", "आर्थिक", "बैंक", "बैंकिङ", "बिमा", "शेयर", "बजार", "व्यापार", "economy", "business", "money", "market", "banking", "finance", "kinmel"]],
-  ["entertainment", ["मनोरञ्जन", "गीत", "संगीत", "फिल्म", "चलचित्र", "कला", "साहित्य", "entertainment", "art", "arts", "culture", "movie", "movies", "books", "music", "lifestyle", "film"]],
+  ["business", ["बिजनेस", "विजनेश", "बिजनेश", "अर्थ", "अर्थनीति", "अर्थतन्त्र", "आर्थिक", "बैंक", "बैंकिङ", "बिमा", "शेयर", "सेयर", "बजार", "व्यापार", "economy", "business", "money", "market", "markets", "banking", "finance", "kinmel"]],
+  ["entertainment", ["मनोरञ्जन", "जीवनशैली", "गीत", "संगीत", "फिल्म", "चलचित्र", "कला", "साहित्य", "entertainment", "art", "arts", "culture", "movie", "movies", "books", "music", "lifestyle", "film"]],
 ];
+
+// Headline words for stories whose publisher gave no section (BBC Nepali,
+// The Himalayan Times' "Nepal" page) or only a generic one ("समाचार", "News").
+// Specific words only: "खेल" (game) or "match" are too often figurative.
+const HEADLINE_RULES: [CategoryId, string[]][] = [
+  ["opinion", ["editorial", "सम्पादकीय"]],
+  ["sports", [
+    "cricket", "football", "futsal", "t20", "t20i", "odi", "world cup", "olympic", "olympics", "medal", "medals",
+    "athlete", "athletes", "marathon", "volleyball", "basketball", "badminton", "tennis", "golf", "boxing",
+    "taekwondo", "karate", "wrestling", "kabaddi", "anfa", "fifa", "icc", "premier league", "champions league",
+    "national games", "tournament", "goalkeeper", "cup",
+    "कप", "क्रिकेट", "फुटबल", "फुटसल", "खेलाडी", "खेलकुद", "विश्वकप", "ओलम्पिक", "पदक", "म्याराथन", "भलिबल",
+    "बास्केटबल", "ब्याडमिन्टन", "टेनिस", "गल्फ", "बक्सिङ", "तेक्वान्दो", "कराते", "कुस्ती", "कबड्डी", "एन्फा",
+    "प्रिमियर लिग", "टी२०", "टी-२०",
+  ]],
+  ["entertainment", [
+    "film", "films", "movie", "movies", "actor", "actress", "singer", "song", "songs", "album", "concert",
+    "bollywood", "hollywood", "box office", "celebrity", "miss nepal", "music video", "trailer", "cinema", "oscar", "oscars", "grammy",
+    "फिल्म", "चलचित्र", "अभिनेता", "अभिनेत्री", "नायिका", "गायक", "गायिका", "गीत", "संगीत", "एल्बम", "कन्सर्ट",
+    "बलिउड", "हलिउड", "कलाकार", "मिस नेपाल", "ट्रेलर", "सिनेमा", "म्युजिक भिडियो",
+  ]],
+  ["business", [
+    "nepse", "stock", "stocks", "share market", "rupee", "inflation", "remittance", "remittances", "bank", "banks",
+    "banking", "interest rate", "interest rates", "loan", "loans", "lending", "deposit", "deposits", "budget", "tax", "taxes",
+    "vat", "revenue", "gdp", "economy", "economic", "investment", "investor", "investors", "export", "exports", "import",
+    "imports", "trade", "tariff", "tariffs", "ipo", "insurance", "nrb", "monetary", "fiscal", "petrol", "diesel",
+    "lpg", "gold", "forex", "foreign exchange", "company", "companies", "industry", "industries", "entrepreneur",
+    "startup", "startups", "tourism", "hydropower", "price", "prices",
+    "सेयर", "शेयर", "नेप्से", "बजेट", "राजस्व", "कर", "भ्याट", "ब्याज", "ब्याजदर", "कर्जा", "ऋण", "निक्षेप", "बैंक",
+    "बैंकिङ", "बिमा", "विप्रेषण", "रेमिट्यान्स", "मुद्रास्फीति", "महँगी", "मूल्यवृद्धि", "अर्थतन्त्र", "अर्थमन्त्री",
+    "अर्थ मन्त्रालय", "लगानीकर्ता", "निर्यात", "आयात", "व्यापार", "व्यापारी", "उद्योग", "उद्योगी", "उद्यमी",
+    "सुन", "चाँदी", "पेट्रोल", "डिजेल", "इन्धन", "ग्यास", "आईपीओ", "कम्पनी", "पर्यटन", "पर्यटक", "डलर",
+    "विदेशी मुद्रा", "जलविद्युत", "भाउ",
+  ]],
+  // Far-off places and people only: headlines about China or India are
+  // usually about Nepal, even when they don't say so. Nepali headlines only:
+  // English sites without sections are home-news feeds, where "US climber
+  // found dead at Mera Peak" is a Nepal story.
+  ["world", [
+    "अमेरिका", "अमेरिकी", "ट्रम्प", "युक्रेन", "रुस", "रुसी", "पुटिन", "इजरायल", "गाजा", "हमास", "प्यालेस्टाइन",
+    "इरान", "पाकिस्तान", "बंगलादेश", "श्रीलंका", "अफगानिस्तान", "तालिबान", "म्यानमार", "जापान", "कोरिया",
+    "युरोप", "बेलायत", "फ्रान्स", "जर्मनी", "क्यानडा", "अष्ट्रेलिया", "नेटो",
+  ]],
+];
+
+// A headline naming Nepal is Nepal's news, whatever else it mentions.
+const NEPAL_WORDS = ["नेपाल", "नेपाली", "काठमाडौं"];
+
+/** Keywords as comparable phrases: " बैंक ", " world cup ". */
+const phrases = (keywords: string[]) => keywords.map((k) => ` ${terms(k).join(" ")} `);
+const SECTIONS = SECTION_RULES.map(([desk, keywords]) => [desk, phrases(keywords)] as const);
+const HEADLINES = HEADLINE_RULES.map(([desk, keywords]) => [desk, phrases(keywords)] as const);
+const NEPAL = phrases(NEPAL_WORDS);
 
 const LEAD_TAGS = /मेन स्टोरी|प्रमुख समाचार|मुख्य समाचार|^cover$|main story|top story/i;
 
 // Words that mark a category as a section ("राष्ट्रिय समाचार", "बिजनेस विशेष",
 // "खेलकुद - Home") rather than a topic ("रास्वपा", "Sandeep Lamichhane").
-const SECTION_WORDS = new Set([
-  "समाचार", "विशेष", "प्रमुख", "होम", "home", "cover", "ब्लग", "blog", "news",
-  "समाज", "राजनीति", "शिक्षा", "स्वास्थ्य", "प्रवास", "society", "politics", "national",
-  "disaster", "health", "education", "reform", "nepal", "नेपाल",
-]);
-const DESK_WORDS = new Set(RULES.flatMap(([, keywords]) => keywords));
+const SECTION_WORDS = new Set(
+  [
+    "समाचार", "विशेष", "प्रमुख", "होम", "home", "cover", "ब्लग", "blog", "news",
+    "समाज", "राजनीति", "शिक्षा", "स्वास्थ्य", "प्रवास", "society", "politics", "national",
+    "disaster", "health", "education", "reform", "nepal", "नेपाल",
+  ].map(searchable),
+);
+const DESK_WORDS = new Set(SECTION_RULES.flatMap(([, keywords]) => keywords.map(searchable)));
 
 /** Publisher tags that name a topic, not a section. At most six per story. */
 function topicTags(categories: string[]): string[] {
@@ -243,7 +310,7 @@ function words(value: string) {
 function urlSections(source: SourceId, url: string): string[] {
   try {
     const parts = new URL(url).pathname.split("/").filter(Boolean);
-    if (source === "kathmandu-post") return parts.slice(0, 1);
+    if (source === "kathmandu-post" || source === "himalayan-times") return parts.slice(0, 1);
     if (source === "setopati") return parts.filter((p) => !/^\d+$/.test(p));
   } catch {
     // ignore malformed URLs
@@ -251,10 +318,21 @@ function urlSections(source: SourceId, url: string): string[] {
   return [];
 }
 
-export function classify(categories: string[], source: SourceId, url: string): CategoryId {
-  const tokens = new Set([...categories, ...urlSections(source, url)].flatMap(words));
-  for (const [id, keywords] of RULES) {
-    if (keywords.some((k) => tokens.has(k))) return id;
+const hasAny = (text: string, keys: readonly string[]) => keys.some((k) => text.includes(k));
+
+export function classify(categories: string[], source: SourceId, url: string, title = "", lang: Lang = "ne"): CategoryId {
+  // Each section on its own, padded, so phrases never span two of them.
+  const sections = [...categories, ...urlSections(source, url)].map((s) => ` ${terms(s.replace(/-/g, " ")).join(" ")} `).join("|");
+  for (const [desk, keys] of SECTIONS) {
+    if (hasAny(sections, keys)) return desk;
+  }
+
+  // "National", "News", "समाचार" or nothing: the headline may say more.
+  const headline = ` ${terms(title).join(" ")} `;
+  for (const [desk, keys] of HEADLINES) {
+    if (!hasAny(headline, keys)) continue;
+    if (desk === "world" && (lang !== "ne" || hasAny(headline, NEPAL))) continue;
+    return desk;
   }
   return "national";
 }
@@ -294,7 +372,7 @@ export function normalize(raw: RawItem, feed: Feed, now: number): Story | null {
     dateOnly: false,
     source: feed.source,
     lang: feed.lang,
-    category: classify(raw.categories, feed.source, url),
+    category: classify(raw.categories, feed.source, url, title, feed.lang),
     featured: raw.categories.some((c) => LEAD_TAGS.test(c.trim())),
     tags: topicTags(raw.categories),
   };

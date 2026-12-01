@@ -21,6 +21,18 @@ export type Story = {
   featured: boolean;
   /** Publisher topic tags (people, parties, events), used for Trending. */
   tags: string[];
+  /** Other reports of the same event (other newsrooms, or this one in the other language). */
+  also?: Coverage[];
+};
+
+/** A report of the same event, shown on the lead story's card. */
+export type Coverage = {
+  id: string;
+  url: string;
+  title: string;
+  source: SourceId;
+  lang: Lang;
+  publishedAt: string | null;
 };
 
 export type FeedResult = {

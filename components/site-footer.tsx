@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CATEGORIES } from "@/lib/categories";
+import { INFO_PAGES } from "@/lib/seo";
 import { site } from "@/lib/site";
 import { SOURCES } from "@/lib/sources";
 import { FilterLink } from "./filter-link";
@@ -48,13 +49,26 @@ export function SiteFooter() {
           </ul>
           <p className="mt-4 max-w-md text-[0.8125rem] leading-relaxed text-muted">
             Headlines and summaries come from each publisher&apos;s public RSS feed. Every story links to the original
-            article and belongs to its publisher.
+            article and belongs to its publisher. <Link href="/about" prefetch={false} className={link}>How this works</Link>
           </p>
         </div>
       </div>
 
       <div className="border-t border-line">
-        <p className="wrap py-5 pb-20 text-[0.8125rem] text-muted sm:pb-5">© {site.name}</p>
+        <div className="wrap flex flex-wrap items-center gap-x-6 gap-y-2 py-5 pb-20 text-[0.8125rem] text-muted sm:pb-5">
+          <p>© {site.name}</p>
+          <nav aria-label="Site">
+            <ul className="flex flex-wrap gap-x-5 gap-y-2">
+              {INFO_PAGES.map((p) => (
+                <li key={p.path}>
+                  <Link href={p.path} prefetch={false} className={link}>
+                    {p.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </div>
       </div>
     </footer>
   );

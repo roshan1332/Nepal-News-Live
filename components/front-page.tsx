@@ -1,3 +1,4 @@
+import { groupStories } from "@/lib/cluster";
 import { getNews } from "@/lib/feeds";
 import { pickBreaking, pickFront } from "@/lib/front";
 import { localeFor, strings, type Edition } from "@/lib/i18n";
@@ -25,15 +26,18 @@ export async function FrontPage({ edition }: { edition: Edition }) {
   const locale = localeFor(edition);
   const t = strings[locale];
 
-  const stories = edition === "all" ? news.stories : news.stories.filter((s) => s.lang === edition);
+  const reports = edition === "all" ? news.stories : news.stories.filter((s) => s.lang === edition);
+  // One card per event, listing every newsroom that covered it.
+  const stories = groupStories(reports);
   // "Now" is the last successful fetch, so the cached page is consistent with its data.
   const now = news.updatedAt ?? 0;
 
-  const { lead, secondary } = pickFront(stories);
+  const { lead, secondary } = pickFront(stories, now);
   const onFront = new Set([lead?.id, ...secondary.map((s) => s.id)]);
   const latest = stories.filter((s) => !onFront.has(s.id)).slice(0, 10);
   const breaking = pickBreaking(stories, now);
-  const trending = computeTrending(stories, now);
+  // Counted over individual reports: more newsrooms on a topic is the signal.
+  const trending = computeTrending(reports, now);
   const failed = edition === "all" ? news.failed : news.failed.filter((f) => f.key.endsWith(`-${edition}`));
 
   return (

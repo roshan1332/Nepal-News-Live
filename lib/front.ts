@@ -1,25 +1,40 @@
+import { sourceCount } from "./cluster";
 import type { Story } from "./types";
 
 const HOUR = 3_600_000;
 
 /**
- * Top story: the newest story a publisher flagged as a lead (मुख्य समाचार,
- * मेन स्टोरी, Cover) that has a photo; then any recent story with a photo.
- * Secondary: three more with photos, each from a different newsroom.
+ * How much a story deserves the front: each newsroom covering it counts one,
+ * a publisher's own lead tag (मुख्य समाचार, मेन स्टोरी, Cover) one and a
+ * half, and every hour of age costs a quarter. So an event five newsrooms
+ * covered keeps the top spot for most of a day, while a single report leads
+ * only while it's fresh.
  */
-export function pickFront(stories: Story[]) {
-  const recent = stories.slice(0, 60);
-  const lead = recent.find((s) => s.featured && s.image) ?? recent.find((s) => s.image) ?? stories[0];
+function frontScore(story: Story, now: number) {
+  const age = story.publishedAt ? Math.max(0, now - Date.parse(story.publishedAt)) / HOUR : 24;
+  return sourceCount(story) + (story.featured ? 1.5 : 0) - age * 0.25;
+}
 
+/**
+ * Top story: the best-scoring recent story with a photo.
+ * Secondary: the next three with photos, each from a different newsroom.
+ */
+export function pickFront(stories: Story[], now: number) {
+  const ranked = stories
+    .slice(0, 60)
+    .filter((s) => s.image)
+    .map((story) => ({ story, score: frontScore(story, now) }))
+    .sort((a, b) => b.score - a.score)
+    .map((x) => x.story);
+
+  const lead = ranked[0] ?? stories[0];
   const secondary: Story[] = [];
   const used = new Set(lead ? [lead.source] : []);
-  const pool = recent.filter((s) => s.id !== lead?.id && s.image);
-  for (const pass of ["featured", "any", "fill"] as const) {
-    for (const s of pool) {
+  for (const pass of ["distinct", "fill"] as const) {
+    for (const s of ranked) {
       if (secondary.length === 3) break;
-      if (secondary.includes(s)) continue;
-      if (pass !== "fill" && used.has(s.source)) continue;
-      if (pass === "featured" && !s.featured) continue;
+      if (s === lead || secondary.includes(s)) continue;
+      if (pass === "distinct" && used.has(s.source)) continue;
       secondary.push(s);
       used.add(s.source);
     }
