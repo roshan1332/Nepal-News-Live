@@ -93,6 +93,8 @@ const en = {
   offlineTitle: "You're offline",
   offlineBody: "New headlines will load when you're back online. Your saved stories are below.",
   retry: "Try again",
+  newerHeadlines: "Newer headlines are ready",
+  refresh: "Refresh",
   market: {
     label: "Today in Nepal",
     today: "Today",
@@ -180,6 +182,8 @@ const ne: Strings = {
   offlineTitle: "तपाईं अफलाइन हुनुहुन्छ",
   offlineBody: "इन्टरनेट जोडिएपछि नयाँ समाचार आउनेछ। तपाईंका सुरक्षित समाचार तल छन्।",
   retry: "फेरि प्रयास गर्नुहोस्",
+  newerHeadlines: "नयाँ समाचार आएका छन्",
+  refresh: "हेर्नुहोस्",
   market: {
     label: "आजको नेपाल",
     today: "आज",

@@ -107,7 +107,10 @@ Trending counts individual reports, since several newsrooms covering a topic is 
 ## Installable app (PWA)
 
 - **Manifest:** `app/manifest.ts`, with icons in `public/icons/`, including a maskable icon for Android.
-- **Service worker:** `public/sw.js`. It serves fresh pages when online, falls back to the last copy and then `/offline`, caches hashed assets, and keeps up to 150 resized photos.
+- **Service worker:** `public/sw.js`. It serves fresh pages when online, caches hashed assets, and keeps up to 150 resized photos.
+  - **Slow server:** if the server takes more than 5 seconds (Render's free tier can take 30+ to wake up), it shows the saved copy and still saves the fresh page when it arrives. The page then offers "Newer headlines are ready · Refresh".
+  - **Unsaved pages:** a page with no saved copy waits for the server; `/offline` appears only when there's no connection.
+  - **Saved pages keep working after a deploy:** saving a page also saves the scripts, styles and fonts it uses, because the server only keeps the current build's files. Version 1 didn't, so after a deploy a phone could show a saved page that never started up (no relative times, no buttons). The bump to `v2` clears those old copies.
 - **Install prompt:** after a reader shows interest (scrolls a screen or stays 25 seconds), a small card offers "Add to home screen". Android and desktop Chrome get the browser's install dialog; iPhone Safari, which has none, gets instructions. "Not now" hides it for two weeks.
 
 The service worker only registers in production builds, and installing needs HTTPS (localhost is exempt).
