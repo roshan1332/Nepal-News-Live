@@ -1,0 +1,248 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ── Palette ────────────────────────────────────────────────────────────────
+   "Night desk": ink-black paper, newsprint white, one signal-red accent.
+   Light mode is warm newsprint. Dark is the default (see app/layout.tsx). */
+
+:root {
+  --bg: #f3efe6;
+  --surface: #ebe6da;
+  --elevated: #faf8f3;
+  --ink: #16150f;
+  --ink-soft: #33312a;
+  --muted: #696457;
+  --line: rgb(22 21 15 / 0.12);
+  --line-strong: rgb(22 21 15 / 0.26);
+  --accent: #c62b16;
+  --accent-ink: #fff8f0;
+  --selection: rgb(198 43 22 / 0.18);
+  color-scheme: light;
+}
+
+.dark {
+  --bg: #0c0c0b;
+  --surface: #151513;
+  --elevated: #1c1b19;
+  --ink: #f1ede4;
+  --ink-soft: #d3cec2;
+  --muted: #918c80;
+  --line: rgb(241 237 228 / 0.1);
+  --line-strong: rgb(241 237 228 / 0.22);
+  --accent: #ff4b2b;
+  --accent-ink: #0c0c0b;
+  --selection: rgb(255 75 43 / 0.32);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-elevated: var(--elevated);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+
+  /* Latin face first, then its Devanagari partner, then system fallbacks
+     (Nirmala UI on Windows, Kohinoor on Apple, Noto on Android). */
+  --font-serif: var(--ff-serif), var(--ff-serif-deva), "Iowan Old Style", Georgia, "Nirmala UI", serif;
+  --font-sans: var(--ff-sans), var(--ff-sans-deva), ui-sans-serif, system-ui, "Nirmala UI", sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", monospace;
+}
+
+@theme {
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --breakpoint-3xl: 112rem;
+}
+
+/* ── Base ───────────────────────────────────────────────────────────────── */
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 5.5rem;
+    background: var(--bg);
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  ::selection {
+    background: var(--selection);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+    font-optical-sizing: auto;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+}
+
+/* ── Components ─────────────────────────────────────────────────────────── */
+
+@layer components {
+  /* Small metadata line: source, time, counts. Plain and quiet. */
+  .kicker {
+    font-family: var(--font-sans);
+    font-size: 0.8125rem;
+    line-height: 1.35;
+  }
+
+  /* Headline underline that draws in on hover, across line breaks. */
+  .u-line {
+    background-image: linear-gradient(currentColor, currentColor);
+    background-size: 0% 1px;
+    background-repeat: no-repeat;
+    background-position: 0 100%;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+    transition: background-size 0.6s var(--ease-out-expo);
+  }
+  .group:hover .u-line,
+  .group:focus-within .u-line {
+    background-size: 100% 1px;
+  }
+
+  /* Pulsing "live" dot. */
+  .live-dot {
+    position: relative;
+    display: inline-block;
+    width: 0.45rem;
+    height: 0.45rem;
+    border-radius: 999px;
+    background: currentColor;
+  }
+  .live-dot::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: currentColor;
+    animation: ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+  }
+
+  /* Breaking-news ticker: two identical lists slide left by exactly one list. */
+  .ticker-viewport {
+    mask-image: linear-gradient(to right, transparent, #000 1.5rem, #000 calc(100% - 3rem), transparent);
+  }
+  .ticker-track {
+    animation: ticker var(--ticker-duration, 90s) linear infinite;
+    will-change: transform;
+  }
+  .ticker:hover .ticker-track,
+  .ticker:focus-within .ticker-track {
+    animation-play-state: paused;
+  }
+
+  /* Placeholder sphere shown until the WebGL globe is ready (or instead of it). */
+  .globe-fallback {
+    border-radius: 50%;
+    background:
+      radial-gradient(circle at 34% 28%, color-mix(in oklab, var(--ink) 9%, transparent), transparent 58%),
+      radial-gradient(circle, color-mix(in oklab, var(--ink) 30%, transparent) 0.9px, transparent 1.3px) 0 0 / 7px 7px,
+      var(--surface);
+    box-shadow:
+      inset -2.5rem -3rem 5rem rgb(0 0 0 / 0.38),
+      0 0 0 1px var(--line);
+  }
+
+}
+
+/* One page width and gutter everywhere: 16px phones, 24px tablets, 40px desktop. */
+@utility wrap {
+  width: 100%;
+  max-width: 90rem;
+  margin-inline: auto;
+  padding-inline: 1rem;
+  @media (width >= 40rem) {
+    padding-inline: 1.5rem;
+  }
+  @media (width >= 64rem) {
+    padding-inline: 2.5rem;
+  }
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Scroll reveals: hidden only when JS runs and motion is allowed. */
+html.js [data-reveal]:not([data-revealed]) {
+  opacity: 0;
+}
+
+/* Devanagari: letter-spacing breaks the shirorekha (the headline bar that
+   joins letters), so Nepali text never gets tracking, whatever utility
+   classes say. Unlayered, so it outranks Tailwind's utilities. */
+:lang(ne) {
+  letter-spacing: normal !important;
+  text-transform: none;
+  hyphens: manual;
+}
+
+/* ── Keyframes ──────────────────────────────────────────────────────────── */
+
+@keyframes ticker {
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes ping {
+  75%,
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+
+/* ── Reduced motion ─────────────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  html.js [data-reveal]:not([data-revealed]) {
+    opacity: 1;
+  }
+  .live-dot::after {
+    animation: none;
+  }
+  .ticker-track {
+    animation: none;
+  }
+  .ticker-viewport {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .ticker-clone {
+    display: none;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
